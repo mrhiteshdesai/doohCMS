@@ -404,7 +404,13 @@ const Screens = () => {
                       )}
                     </td>
                     <td className="px-6 py-4 text-gray-600 text-sm">
-                      <div>{screen.playerType || 'Browser'}</div>
+                      <div>
+                        {screen.nativeDiagnostics?.isNativePlayer
+                          ? (screen.playerType?.toLowerCase().includes('android')
+                              ? screen.playerType
+                              : 'Android TV (Native)')
+                          : (screen.playerType || 'Browser')}
+                      </div>
                       {screen.nativeDiagnostics?.isNativePlayer && (
                         <div className="mt-1 text-xs text-gray-500">
                           {screen.nativeDiagnostics.platform || 'native'} {screen.nativeDiagnostics.deviceOwnerState === 'DEVICE_OWNER' ? '• DO' : ''}

@@ -151,7 +151,9 @@ const buildScreenSummary = (screens: any[]) =>
       } else {
         summary.offline += 1;
       }
-      if (screen.playerType === 'Android' || `${telemetry.platform || ''}`.toLowerCase().includes('native')) {
+      if (screen.playerType === 'Android' ||
+          `${screen.playerType || ''}`.toLowerCase().includes('android') ||
+          `${telemetry.platform || ''}`.toLowerCase().includes('native')) {
         summary.native += 1;
       }
       if (telemetry.deviceOwnerState === 'DEVICE_OWNER') {
@@ -496,6 +498,20 @@ export const processHeartbeat = async (screenId: string, metadata?: any) => {
 
   if (Object.keys(telemetryData).length > 0) {
       telemetryData.lastTelemetryAt = new Date();
+  }
+
+  // Auto-detect native Android TV player from heartbeat platform string.
+  // Screens created/paired in CMS default to playerType "Browser" and never get corrected otherwise.
+  const platform = `${normalizedMetadata?.platform || newConfig?.telemetry?.platform || ''}`.toLowerCase();
+  const looksNative =
+    platform.includes('native') ||
+    platform.includes('android-tv') ||
+    platform.includes('android');
+  if (looksNative) {
+    const currentType = `${screen.playerType || ''}`;
+    if (!currentType.toLowerCase().includes('android')) {
+      telemetryData.playerType = 'Android TV (Native)';
+    }
   }
 
   await prisma.screen.update({

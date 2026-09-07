@@ -188,7 +188,10 @@ export const buildNativeDiagnostics = (screen: any) => {
   const memoryTotalBytes = telemetry.memoryTotalBytes ?? screen?.totalMemory ?? null;
 
   return {
-    isNativePlayer: !!telemetry.platform?.toString().includes('native') || screen?.playerType === 'Android',
+    isNativePlayer:
+      !!telemetry.platform?.toString().toLowerCase().includes('native') ||
+      !!telemetry.platform?.toString().toLowerCase().includes('android-tv') ||
+      `${screen?.playerType || ''}`.toLowerCase().includes('android'),
     supportedCommands: getSupportedNativeCommands(),
     platform: telemetry.platform ?? screen?.playerType ?? null,
     deviceOwnerState: telemetry.deviceOwnerState ?? 'UNKNOWN',

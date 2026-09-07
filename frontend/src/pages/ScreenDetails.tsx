@@ -45,7 +45,11 @@ const ScreenDetails = () => {
         kioskEnabled: res.data.nativeDiagnostics?.kioskEnabled !== undefined ? !!res.data.nativeDiagnostics.kioskEnabled : (telemetry.kioskEnabled !== undefined ? !!telemetry.kioskEnabled : prev.kioskEnabled),
         startOnBoot: res.data.nativeDiagnostics?.startOnBoot !== undefined ? !!res.data.nativeDiagnostics.startOnBoot : (telemetry.startOnBoot !== undefined ? !!telemetry.startOnBoot : prev.startOnBoot)
       }));
-      if (res.data.nativeDiagnostics?.isNativePlayer || res.data.playerType === 'Android') {
+      if (
+        res.data.nativeDiagnostics?.isNativePlayer ||
+        res.data.playerType === 'Android' ||
+        `${res.data.playerType || ''}`.toLowerCase().includes('android')
+      ) {
         fetchNativeManifest();
       } else {
         setNativeManifest(null);
@@ -206,7 +210,10 @@ const ScreenDetails = () => {
   const pendingCommands = screen.config?.pendingCommands || [];
   const displayQueue = screen.config?.commandHistory || [];
   const nativeDiagnostics = screen.nativeDiagnostics || {};
-  const isNativePlayer = !!nativeDiagnostics.isNativePlayer || screen.playerType === 'Android';
+  const isNativePlayer =
+    !!nativeDiagnostics.isNativePlayer ||
+    screen.playerType === 'Android' ||
+    `${screen.playerType || ''}`.toLowerCase().includes('android');
   
   // Phase 3: Telemetry Data
   const deviceHealth = {
@@ -362,7 +369,13 @@ const ScreenDetails = () => {
                <StatCard 
                  icon={Monitor} 
                  label="Player Type" 
-                 value={screen.playerType || 'Browser'} 
+                 value={
+                   isNativePlayer
+                     ? (screen.playerType?.toLowerCase().includes('android')
+                         ? screen.playerType
+                         : 'Android TV (Native)')
+                     : (screen.playerType || 'Browser')
+                 } 
                  subValue="Platform"
                  color="text-teal-600 bg-teal-50"
                />
