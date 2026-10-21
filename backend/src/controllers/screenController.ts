@@ -107,6 +107,7 @@ export const getScreens = async (req: Request, res: Response) => {
     const pageSize = Number(req.query.pageSize);
     const search = typeof req.query.search === 'string' ? req.query.search : undefined;
     const status = typeof req.query.status === 'string' ? req.query.status : undefined;
+    const lite = req.query.lite === 'true' || req.query.lite === '1';
 
     const screens = await screenService.getTenantScreens(tenantId, {
       includeDeleted,
@@ -115,6 +116,7 @@ export const getScreens = async (req: Request, res: Response) => {
       pageSize: Number.isFinite(pageSize) && pageSize > 0 ? pageSize : undefined,
       search,
       status,
+      lite,
     });
     
     // If specifically asking for deleted/archived screens, filter for them

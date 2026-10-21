@@ -72,8 +72,8 @@ export const getSchedules = async (
   const where: any = { tenantId };
   if (params.search) {
     where.OR = [
-      { name: { contains: params.search } },
-      { description: { contains: params.search } },
+      { name: { contains: params.search, mode: 'insensitive' } },
+      { description: { contains: params.search, mode: 'insensitive' } },
     ];
   }
   if (params.targetType === 'SCREEN') {

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Settings, Trash2, Edit2, Layers, Search } from 'lucide-react';
 import * as screenGroupService from '../services/screenGroup';
+import { normalizeTags } from '../utils/tags';
 
 interface Group {
   id: string;
@@ -25,7 +26,12 @@ const Groups = () => {
   const fetchGroups = async () => {
     try {
       const data = await screenGroupService.getGroups();
-      setGroups(data);
+      setGroups(
+        (data || []).map((g: Group) => ({
+          ...g,
+          tags: normalizeTags(g.tags),
+        }))
+      );
     } catch (err) {
       console.error('Failed to fetch groups', err);
     } finally {
@@ -43,7 +49,7 @@ const Groups = () => {
       setFormData({
         name: group.name,
         description: group.description || '',
-        tags: group.tags.join(', ')
+        tags: normalizeTags(group.tags).join(', ')
       });
     } else {
       setEditingGroup(null);
@@ -147,7 +153,7 @@ const Groups = () => {
                     <div>
                       <p className="font-medium text-gray-800">{group.name}</p>
                       <div className="flex gap-1 mt-1">
-                        {group.tags.map(tag => (
+                        {normalizeTags(group.tags).map(tag => (
                           <span key={tag} className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">
                             {tag}
                           </span>

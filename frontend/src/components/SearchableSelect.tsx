@@ -48,7 +48,7 @@ export default function SearchableSelect({
   }, []);
 
   // Default styles for the trigger if not overridden
-  const defaultTriggerStyles = "w-full bg-white border border-gray-300 rounded-lg px-3 py-2";
+  const defaultTriggerStyles = "w-full bg-white border border-gray-300 rounded-lg";
   const finalTriggerClassName = triggerClassName || defaultTriggerStyles;
 
   return (
@@ -57,14 +57,19 @@ export default function SearchableSelect({
         className={`flex items-center justify-between cursor-pointer ${finalTriggerClassName} ${
           disabled ? 'opacity-50 cursor-not-allowed' : ''
         }`}
+        style={{
+          padding: icon ? '0.5rem 0.75rem 0.5rem 2.5rem' : '0.5rem 0.75rem',
+        }}
         onClick={() => !disabled && setIsOpen(!isOpen)}
       >
-        <div className="flex items-center gap-2 overflow-hidden">
-          {icon}
-          <span className={`block truncate ${!selectedOption ? 'text-gray-500' : 'text-gray-900'}`}>
-            {selectedOption ? selectedOption.label : placeholder}
+        {icon && (
+          <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
+            {icon}
           </span>
-        </div>
+        )}
+        <span className={`block truncate overflow-hidden ${!selectedOption ? 'text-gray-500' : 'text-gray-900'}`}>
+          {selectedOption ? selectedOption.label : placeholder}
+        </span>
         <ChevronDown size={16} className={`text-gray-500 flex-shrink-0 ml-2 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </div>
 

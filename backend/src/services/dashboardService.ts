@@ -7,92 +7,88 @@ export const getDashboardStats = async (tenantId: string) => {
       totalScreens,
       onlineScreens,
       deletedScreens,
+      occupiedScreens,
       totalPlaylists,
       totalMedia,
-      storageStats
+      storageStats,
+      recentActivity,
+      mediaTypes,
     ] = await Promise.all([
       prisma.screen.count({ where: { tenantId, isDeleted: false } }),
       prisma.screen.count({ where: { tenantId, status: 'ONLINE', isDeleted: false } }),
       prisma.screen.count({ where: { tenantId, isDeleted: true } }),
+      prisma.screen.count({ where: { tenantId, isDeleted: false, activePlaylistId: { not: null } } }),
       prisma.playlist.count({ where: { tenantId } }),
       prisma.mediaFile.count({ where: { tenantId } }),
-      prisma.mediaFile.aggregate({ where: { tenantId }, _sum: { size: true } })
+      prisma.mediaFile.aggregate({ where: { tenantId }, _sum: { size: true } }),
+      prisma.auditLog.findMany({
+        where: { tenantId },
+        take: 10,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          user: {
+            select: { name: true, email: true }
+          }
+        }
+      }),
+      prisma.mediaFile.groupBy({
+        by: ['mimeType'],
+        where: { tenantId },
+        _count: {
+          _all: true
+        }
+      }),
     ]);
 
-    // 2. Recent Activity
-    const recentActivity = await prisma.auditLog.findMany({
-      where: { tenantId },
-      take: 10,
-      orderBy: { createdAt: 'desc' },
-      include: {
-        user: {
-          select: { name: true, email: true }
-        }
-      }
-    });
-
-    // 3. Media Distribution
-    // Use simple grouping without count inside, or use raw query if Prisma type is tricky
-    // The previous code had a type error on _count inside groupBy
-    
-    const mediaTypes = await prisma.mediaFile.groupBy({
-      by: ['mimeType'],
-      where: { tenantId },
-      _count: {
-        _all: true
-      }
-    });
-
-    // 4. Top Media (Optimized with Continuous Aggregates)
-    let topMediaRaw: any[] = [];
+    // 2. Top Media — prefer continuous aggregate; never full-scan all PoP history
+    let topMediaRaw: Array<{ mediaId: string; plays: number }> = [];
     try {
-        // Try to query the materialized view first
         const result: any[] = await prisma.$queryRaw`
-            SELECT "mediaId", sum(play_count) as total_plays
+            SELECT "mediaId", sum(play_count)::bigint as total_plays
             FROM pop_hourly_stats
             WHERE "tenantId" = ${tenantId}
             GROUP BY "mediaId"
             ORDER BY total_plays DESC
             LIMIT 5
         `;
-        
         topMediaRaw = result.map(r => ({
             mediaId: r.mediaId,
-            _count: { _all: Number(r.total_plays) }
+            plays: Number(r.total_plays)
         }));
-    } catch (e) {
-        // Fallback to standard Prisma query if view is missing or fails
-        // console.warn('Analytics view query failed, falling back to raw table:', e);
+    } catch {
+        // Fallback: last 7 days only (uses startedAt index / chunk pruning)
         try {
-            const result = await prisma.proofOfPlay.groupBy({
-                by: ['mediaId'],
-                where: { tenantId },
-                _count: {
-                    _all: true
-                }
-            });
-            topMediaRaw = result as any[];
-            topMediaRaw.sort((a, b) => b._count._all - a._count._all);
-            topMediaRaw = topMediaRaw.slice(0, 5);
+            const result: any[] = await prisma.$queryRaw`
+                SELECT "mediaId", count(*)::bigint as total_plays
+                FROM "ProofOfPlay"
+                WHERE "tenantId" = ${tenantId}
+                  AND "startedAt" >= (NOW() - INTERVAL '7 days')
+                GROUP BY "mediaId"
+                ORDER BY total_plays DESC
+                LIMIT 5
+            `;
+            topMediaRaw = result.map(r => ({
+                mediaId: r.mediaId,
+                plays: Number(r.total_plays)
+            }));
         } catch (err) {
             console.error('Error fetching top media:', err);
         }
     }
 
-    // Fetch names for top media
     const mediaIds = topMediaRaw.map(m => m.mediaId);
-    const mediaDetails = await prisma.mediaFile.findMany({
-      where: {
-        id: { in: mediaIds }
-      },
-      select: { id: true, name: true }
-    });
+    const mediaDetails = mediaIds.length
+      ? await prisma.mediaFile.findMany({
+          where: { id: { in: mediaIds } },
+          select: { id: true, name: true }
+        })
+      : [];
 
     const topMedia = topMediaRaw.map(item => {
       const media = mediaDetails.find((m: any) => m.id === item.mediaId);
       return {
         name: media?.name || 'Unknown',
-        plays: item._count._all
+        plays: item.plays
       };
     });
 
@@ -101,7 +97,9 @@ export const getDashboardStats = async (tenantId: string) => {
         total: totalScreens,
         online: onlineScreens,
         offline: totalScreens - onlineScreens,
-        deleted: deletedScreens
+        deleted: deletedScreens,
+        occupied: occupiedScreens,
+        idle: Math.max(0, totalScreens - occupiedScreens),
       },
       content: {
         playlists: totalPlaylists,

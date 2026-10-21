@@ -4,6 +4,7 @@ import { Save, Search, Trash2, ArrowLeft } from 'lucide-react';
 import * as screenGroupService from '../services/screenGroup';
 import api from '../services/api';
 import SearchableSelect from '../components/SearchableSelect';
+import { normalizeTags } from '../utils/tags';
 
 interface Screen {
   id: string;
@@ -13,6 +14,11 @@ interface Screen {
   tags: string[];
   playerType?: string;
 }
+
+const normalizeScreen = (s: any): Screen => ({
+  ...s,
+  tags: normalizeTags(s?.tags),
+});
 
 const GroupSettings = () => {
   const { id } = useParams();
@@ -39,11 +45,16 @@ const GroupSettings = () => {
         ]);
         
         setGroup(groupData);
-        setAllScreens(screensRes.data);
+        const list = Array.isArray(screensRes.data)
+          ? screensRes.data
+          : Array.isArray(screensRes.data?.items)
+            ? screensRes.data.items
+            : [];
+        setAllScreens(list.map(normalizeScreen));
         
         // Initialize selected screens from group members
         if (groupData.screens) {
-            setSelectedScreens(groupData.screens);
+            setSelectedScreens(groupData.screens.map(normalizeScreen));
         }
       } catch (err) {
         console.error('Failed to fetch data', err);
@@ -68,12 +79,14 @@ const GroupSettings = () => {
   const filteredScreens = availableScreens.filter(s => {
     const matchesSearch = s.name?.toLowerCase().includes(searchTerm.toLowerCase()) || 
                           s.id.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesTag = selectedTag ? (s.tags && s.tags.includes(selectedTag)) : true;
+    const matchesTag = selectedTag
+      ? normalizeTags(s.tags).some((t) => t.toLowerCase() === selectedTag.toLowerCase())
+      : true;
     const matchesLocation = selectedLocation ? (s.location?.label === selectedLocation) : true;
     return matchesSearch && matchesTag && matchesLocation;
   });
 
-  const allTags = Array.from(new Set(allScreens.flatMap(s => s.tags || [])));
+  const allTags = Array.from(new Set(allScreens.flatMap(s => normalizeTags(s.tags))));
   const allLocations = Array.from(new Set(allScreens.map(s => s.location?.label).filter(Boolean)));
 
   const handleCheckScreen = (screenId: string) => {
@@ -187,13 +200,16 @@ const GroupSettings = () => {
                 </div>
 
                 <div className="relative">
-                    <Search className="absolute left-3 top-2.5 text-gray-400" size={18} />
+                    <span className="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center pl-3 text-gray-400">
+                      <Search size={18} />
+                    </span>
                     <input
                         type="text"
                         placeholder="Search By Screen Name/ID/Tag"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                        className="w-full border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                        style={{ padding: '0.5rem 0.75rem 0.5rem 2.5rem' }}
                     />
                 </div>
 
@@ -237,7 +253,7 @@ const GroupSettings = () => {
                                 <td className="px-4 py-3 font-medium text-gray-800">{screen.name || screen.id}</td>
                                 <td className="px-4 py-3">
                                     <div className="flex flex-wrap gap-1">
-                                        {screen.tags && screen.tags.map((tag: string) => (
+                                        {normalizeTags(screen.tags).map((tag: string) => (
                                             <span key={tag} className="px-2 py-0.5 bg-purple-100 text-purple-700 rounded-full text-xs">
                                                 {tag}
                                             </span>
@@ -287,7 +303,7 @@ const GroupSettings = () => {
                                     <td className="px-4 py-3 font-medium text-gray-800">{screen.name || screen.id}</td>
                                     <td className="px-4 py-3">
                                         <div className="flex flex-wrap gap-1">
-                                            {screen.tags && screen.tags.map((tag: string) => (
+                                            {normalizeTags(screen.tags).map((tag: string) => (
                                                 <span key={tag} className="px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full text-xs">
                                                     {tag}
                                                 </span>

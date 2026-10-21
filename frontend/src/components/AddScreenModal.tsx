@@ -3,6 +3,7 @@ import api from '../services/api';
 import { getTenantSettings } from '../services/tenant';
 import { X, MapPin, Tag, Monitor, RotateCw, Smartphone, Loader } from 'lucide-react';
 import SearchableSelect from './SearchableSelect';
+import IconField from './IconField';
 import { GoogleMap, useJsApiLoader, Marker, Autocomplete } from '@react-google-maps/api';
 
 const libraries: ("places")[] = ["places"];
@@ -81,18 +82,16 @@ const ScreenFormUI = ({
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Pairing Code</label>
-                  <div className="relative">
-                    <Monitor className="absolute left-3 top-3 text-gray-400" size={18} />
-                    <input
-                      type="text"
-                      name="code"
-                      placeholder="123456"
-                      className="w-full pl-10 pr-3 py-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-lg tracking-widest font-mono"
-                      value={formData.code}
-                      onChange={handleChange}
-                      required
-                    />
-                  </div>
+                  <IconField
+                    icon={<Monitor size={18} />}
+                    type="text"
+                    name="code"
+                    placeholder="123456"
+                    className="text-lg tracking-widest font-mono"
+                    value={formData.code}
+                    onChange={handleChange}
+                    required
+                  />
                   <p className="text-xs text-gray-500 mt-1">Enter the 6-digit code displayed on your screen</p>
                 </div>
                 
@@ -124,7 +123,7 @@ const ScreenFormUI = ({
                       { value: "LANDSCAPE", label: "Landscape" },
                       { value: "PORTRAIT", label: "Portrait" }
                     ]}
-                    triggerClassName="w-full pl-3 pr-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white"
+                    triggerClassName="w-full border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white"
                   />
                 </div>
                 <div>
@@ -140,7 +139,7 @@ const ScreenFormUI = ({
                       { value: "WebOS APP", label: "WebOS APP" },
                       { value: "Tizen App", label: "Tizen App" }
                     ]}
-                    triggerClassName="w-full pl-3 pr-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white"
+                    triggerClassName="w-full border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white"
                   />
                 </div>
               </div>
@@ -148,24 +147,20 @@ const ScreenFormUI = ({
               {/* Tags */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Tags</label>
-                <div className="relative">
-                  <Tag className="absolute left-3 top-3 text-gray-400" size={18} />
-                  <input
-                    type="text"
-                    name="tags"
-                    placeholder="lobby, ground-floor"
-                    className="w-full pl-10 pr-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                    value={formData.tags}
-                    onChange={handleChange}
-                  />
-                </div>
+                <IconField
+                  icon={<Tag size={18} />}
+                  type="text"
+                  name="tags"
+                  placeholder="lobby, ground-floor"
+                  value={formData.tags}
+                  onChange={handleChange}
+                />
               </div>
 
               {/* Location */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Location Search</label>
-                <div className="relative mb-3">
-                  <MapPin className="absolute left-3 top-3 text-gray-400 z-10" size={18} />
+                <div className="mb-3">
                   {renderLocationInput()}
                 </div>
                 
@@ -376,25 +371,33 @@ const MapEnabledForm = ({
       {...uiProps}
       formData={formData}
       renderLocationInput={() => isLoaded ? (
-        <Autocomplete
-          onLoad={ref => autocompleteRef.current = ref}
-          onPlaceChanged={onPlaceChanged}
-        >
-          <input
-            type="text"
-            name="locationLabel"
-            placeholder="Search for a location..."
-            className="w-full pl-10 pr-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-            value={formData.locationLabel}
-            onChange={uiProps.handleChange}
-          />
-        </Autocomplete>
+        <div className="relative w-full">
+          <span className="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center pl-3 text-gray-400">
+            <MapPin size={18} />
+          </span>
+          <Autocomplete
+            onLoad={ref => autocompleteRef.current = ref}
+            onPlaceChanged={onPlaceChanged}
+          >
+            <input
+              type="text"
+              name="locationLabel"
+              placeholder="Search for a location..."
+              className="w-full border rounded-lg bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+              style={{ padding: '0.5rem 0.75rem 0.5rem 2.5rem' }}
+              value={formData.locationLabel}
+              onChange={uiProps.handleChange}
+            />
+          </Autocomplete>
+        </div>
       ) : (
-        <input
+        <IconField
+          icon={<MapPin size={18} />}
           type="text"
           disabled
           placeholder="Loading Maps..."
-          className="w-full pl-10 pr-3 py-2 border rounded-lg bg-gray-100 text-gray-500"
+          containerClassName="bg-gray-100"
+          className="bg-gray-100 text-gray-500"
         />
       )}
       renderMap={() => isLoaded ? (
@@ -430,11 +433,11 @@ const MapDisabledForm = ({ formData, customMessage, ...uiProps }: any) => {
       {...uiProps}
       formData={formData}
       renderLocationInput={() => (
-        <input
+        <IconField
+          icon={<MapPin size={18} />}
           type="text"
           name="locationLabel"
           placeholder="Location Label (Maps Key Missing)"
-          className="w-full pl-10 pr-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
           value={formData.locationLabel}
           onChange={uiProps.handleChange}
         />

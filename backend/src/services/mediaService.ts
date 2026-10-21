@@ -115,7 +115,7 @@ export const getFiles = async (tenantId: string, folderId?: string, search?: str
   };
 
   if (search) {
-    where.name = { contains: search };
+    where.name = { contains: search, mode: 'insensitive' };
   }
 
   return await prisma.mediaFile.findMany({

@@ -1,4 +1,5 @@
 import prisma from '../prisma';
+import { parseLocation, parseTags } from './screenService';
 
 export const createGroup = async (tenantId: string, data: { name: string; description?: string; tags?: string[] }) => {
   return prisma.screenGroup.create({
@@ -26,7 +27,7 @@ export const getGroups = async (tenantId: string) => {
 
   return groups.map(group => ({
     ...group,
-    tags: group.tags ? JSON.parse(group.tags as string) : [],
+    tags: parseTags(group.tags),
     screenCount: group.members.length
   }));
 };
@@ -47,8 +48,12 @@ export const getGroupById = async (tenantId: string, groupId: string) => {
 
   return {
     ...group,
-    tags: group.tags ? JSON.parse(group.tags as string) : [],
-    screens: group.members.map(m => m.screen)
+    tags: parseTags(group.tags),
+    screens: group.members.map(m => ({
+      ...m.screen,
+      tags: parseTags(m.screen.tags),
+      location: parseLocation(m.screen.location),
+    }))
   };
 };
 

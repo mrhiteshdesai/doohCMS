@@ -27,7 +27,7 @@ import {
 } from 'recharts';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
-import { getScreens, Screen } from '../services/screen';
+import { Screen } from '../services/screen';
 import { getTenantSettings } from '../services/tenant';
 import ScreenMap from '../components/ScreenMap';
 import ScreenHeatmap from '../components/ScreenHeatmap';
@@ -42,6 +42,8 @@ interface DashboardStats {
     online: number;
     offline: number;
     deleted?: number;
+    occupied?: number;
+    idle?: number;
   };
   content: {
     playlists: number;
@@ -79,14 +81,14 @@ const DashboardContent = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [statsRes, screensData, settingsRes] = await Promise.all([
+        const [statsRes, screensRes, settingsRes] = await Promise.all([
           api.get('/dashboard/stats'),
-          getScreens(),
+          api.get('/screens', { params: { lite: true } }),
           getTenantSettings()
         ]);
-        console.log('Dashboard data:', { stats: statsRes.data, screens: screensData });
+        const screensData = screensRes.data;
         setStats(statsRes.data);
-        setScreens(Array.isArray(screensData) ? screensData : []);
+        setScreens(Array.isArray(screensData) ? screensData : (screensData?.items || []));
         if (settingsRes.config && settingsRes.config.googleMapsApiKey) {
           setGoogleMapsApiKey(settingsRes.config.googleMapsApiKey);
         }
@@ -150,9 +152,8 @@ const DashboardContent = () => {
     count: m.count
   }));
 
-  // Calculate idle and occupied screens
-  const idleScreens = screens.filter(s => !s.activePlaylist).length;
-  const occupiedScreens = screens.filter(s => s.activePlaylist).length;
+  const occupiedScreens = stats.screens.occupied ?? screens.filter(s => !!(s as any).activePlaylist || !!(s as any).activePlaylistId).length;
+  const idleScreens = stats.screens.idle ?? Math.max(0, stats.screens.total - occupiedScreens);
 
   return (
     <div className="space-y-6">

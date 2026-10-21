@@ -4,6 +4,8 @@ import api from '../services/api';
 import { getTenantSettings } from '../services/tenant';
 import { GoogleMap, useJsApiLoader, MarkerF, Autocomplete } from '@react-google-maps/api';
 import SearchableSelect from './SearchableSelect';
+import IconField from './IconField';
+import { normalizeTags } from '../utils/tags';
 import { GOOGLE_MAPS_LIBRARIES } from '../constants/maps';
 
 interface EditScreenModalProps {
@@ -91,7 +93,7 @@ const EditScreenFormUI = ({
                       { value: "LANDSCAPE", label: "Landscape" },
                       { value: "PORTRAIT", label: "Portrait" }
                     ]}
-                    triggerClassName="w-full pl-3 pr-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white"
+                    triggerClassName="w-full border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white"
                   />
                 </div>
                 <div>
@@ -107,7 +109,7 @@ const EditScreenFormUI = ({
                       { value: "WebOS APP", label: "WebOS APP" },
                       { value: "Tizen App", label: "Tizen App" }
                     ]}
-                    triggerClassName="w-full pl-3 pr-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white"
+                    triggerClassName="w-full border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white"
                   />
                 </div>
               </div>
@@ -115,24 +117,20 @@ const EditScreenFormUI = ({
               {/* Tags */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Tags (comma separated)</label>
-                <div className="relative">
-                  <Tag className="absolute left-3 top-3 text-gray-400" size={18} />
-                  <input
-                    type="text"
-                    name="tags"
-                    placeholder="lobby, ground-floor"
-                    className="w-full pl-10 pr-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                    value={formData.tags}
-                    onChange={handleChange}
-                  />
-                </div>
+                <IconField
+                  icon={<Tag size={18} />}
+                  type="text"
+                  name="tags"
+                  placeholder="lobby, ground-floor"
+                  value={formData.tags}
+                  onChange={handleChange}
+                />
               </div>
 
               {/* Location */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Location Search</label>
-                <div className="relative mb-3">
-                  <MapPin className="absolute left-3 top-3 text-gray-400 z-10" size={18} />
+                <div className="mb-3">
                   {renderLocationInput()}
                 </div>
                 
@@ -347,25 +345,32 @@ const MapEnabledEditForm = ({
       {...uiProps}
       formData={formData}
       renderLocationInput={() => isLoaded ? (
-        <Autocomplete
-          onLoad={ref => autocompleteRef.current = ref}
-          onPlaceChanged={onPlaceChanged}
-        >
-          <input
-            type="text"
-            name="locationLabel"
-            placeholder="Search for a location..."
-            className="w-full pl-10 pr-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-            value={formData.locationLabel}
-            onChange={uiProps.handleChange}
-          />
-        </Autocomplete>
+        <div className="relative w-full">
+          <span className="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center pl-3 text-gray-400">
+            <MapPin size={18} />
+          </span>
+          <Autocomplete
+            onLoad={ref => autocompleteRef.current = ref}
+            onPlaceChanged={onPlaceChanged}
+          >
+            <input
+              type="text"
+              name="locationLabel"
+              placeholder="Search for a location..."
+              className="w-full border rounded-lg bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+              style={{ padding: '0.5rem 0.75rem 0.5rem 2.5rem' }}
+              value={formData.locationLabel}
+              onChange={uiProps.handleChange}
+            />
+          </Autocomplete>
+        </div>
       ) : (
-        <input
+        <IconField
+          icon={<MapPin size={18} />}
           type="text"
           disabled
           placeholder="Loading Maps..."
-          className="w-full pl-10 pr-3 py-2 border rounded-lg bg-gray-100 text-gray-500"
+          className="bg-gray-100 text-gray-500"
         />
       )}
       renderMap={() => isLoaded ? (
@@ -401,11 +406,11 @@ const MapDisabledEditForm = ({ formData, customMessage, ...uiProps }: any) => {
       {...uiProps}
       formData={formData}
       renderLocationInput={() => (
-        <input
+        <IconField
+          icon={<MapPin size={18} />}
           type="text"
           name="locationLabel"
           placeholder="Location Label (Maps Key Missing)"
-          className="w-full pl-10 pr-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
           value={formData.locationLabel}
           onChange={uiProps.handleChange}
         />
@@ -467,15 +472,11 @@ const EditScreenModal = ({ isOpen, onClose, onSuccess, screen }: EditScreenModal
 
   useEffect(() => {
     if (screen) {
-      // Parse location/tags if they come as string from backend (SQLite JSON is stringified)
-      let tags = screen.tags || [];
-      if (typeof tags === 'string') {
-        try { tags = JSON.parse(tags); } catch {}
-      }
+      const tags = normalizeTags(screen.tags);
       
       let location = screen.location || {};
       if (typeof location === 'string') {
-        try { location = JSON.parse(location); } catch {}
+        try { location = JSON.parse(location); } catch { location = { label: location }; }
       }
 
       // Prioritize root latitude/longitude fields, fallback to location object
@@ -484,7 +485,7 @@ const EditScreenModal = ({ isOpen, onClose, onSuccess, screen }: EditScreenModal
 
       setFormData({
         name: screen.name || '',
-        tags: Array.isArray(tags) ? tags.join(', ') : '',
+        tags: tags.join(', '),
         orientation: screen.orientation || 'LANDSCAPE',
         playerType: screen.playerType || 'Browser',
         locationLabel: location.label || '',

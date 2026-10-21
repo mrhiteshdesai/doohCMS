@@ -29,7 +29,7 @@ export const getLayouts = async (
   };
 
   if (filters.search) {
-    where.name = { contains: filters.search };
+    where.name = { contains: filters.search, mode: 'insensitive' };
   }
 
   let orderBy: any = {};

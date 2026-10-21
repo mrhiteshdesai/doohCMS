@@ -116,22 +116,42 @@ type ScreenListOptions = {
   pageSize?: number;
   search?: string;
   status?: string;
+  /** Map/dashboard payload: skip heavy config/diagnostics */
+  lite?: boolean;
+};
+
+export const parseTags = (raw: any): string[] => {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw.map(String).filter(Boolean);
+  if (typeof raw !== 'string') return [];
+  const trimmed = raw.trim();
+  if (!trimmed) return [];
+  try {
+    const parsed = JSON.parse(trimmed);
+    if (Array.isArray(parsed)) return parsed.map(String).filter(Boolean);
+    if (typeof parsed === 'string') {
+      return parsed.split(',').map((t) => t.trim()).filter(Boolean);
+    }
+  } catch {
+    // Fall through to comma-split for legacy plain strings
+  }
+  return trimmed.split(',').map((t) => t.trim()).filter(Boolean);
+};
+
+export const parseLocation = (raw: any) => {
+  if (!raw) return null;
+  if (typeof raw === 'object') return raw;
+  if (typeof raw !== 'string') return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return { label: raw };
+  }
 };
 
 const parseScreenRecord = (screen: any) => {
-  let tags = [];
-  try {
-    tags = screen.tags ? JSON.parse(screen.tags) : [];
-  } catch (e) {
-    console.warn(`Failed to parse tags for screen ${screen.id}`, e);
-  }
-
-  let location = null;
-  try {
-    location = screen.location ? JSON.parse(screen.location) : null;
-  } catch (e) {
-    console.warn(`Failed to parse location for screen ${screen.id}`, e);
-  }
+  const tags = parseTags(screen.tags);
+  const location = parseLocation(screen.location);
 
   return {
     ...screen,
@@ -811,6 +831,7 @@ export const getTenantScreens = async (tenantId: string, options: boolean | Scre
     : undefined;
   const search = normalizedOptions.search?.trim();
   const status = normalizedOptions.status?.trim().toUpperCase();
+  const lite = !!normalizedOptions.lite;
 
   const where: any = { tenantId };
   if (deletedOnly) {
@@ -826,6 +847,31 @@ export const getTenantScreens = async (tenantId: string, options: boolean | Scre
   }
   if (status && status !== 'ALL') {
     where.status = status === 'OFFLINE' ? { not: 'ONLINE' } : status;
+  }
+
+  if (lite) {
+    const liteScreens = await prisma.screen.findMany({
+      where,
+      orderBy: { lastSeenAt: 'desc' },
+      select: {
+        id: true,
+        name: true,
+        status: true,
+        latitude: true,
+        longitude: true,
+        location: true,
+        activePlaylistId: true,
+        isDeleted: true,
+        playerType: true,
+        tags: true,
+      }
+    });
+    return liteScreens.map((screen) => ({
+      ...screen,
+      tags: parseTags(screen.tags),
+      location: parseLocation(screen.location),
+      activePlaylist: screen.activePlaylistId ? { id: screen.activePlaylistId } : null,
+    }));
   }
 
   const query = {
@@ -892,8 +938,8 @@ export const getScreenById = async (screenId: string, tenantId: string) => {
 
   return {
     ...screen,
-    tags: screen.tags ? JSON.parse(screen.tags) : [],
-    location: screen.location ? JSON.parse(screen.location) : null,
+    tags: parseTags(screen.tags),
+    location: parseLocation(screen.location),
     nativeDiagnostics: buildNativeDiagnostics(screen)
   };
 };
