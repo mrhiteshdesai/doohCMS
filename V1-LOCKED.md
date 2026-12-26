@@ -3,7 +3,8 @@
 This directory is **Smartags v1 (final)**.
 
 - Path: `C:\Projects\Smartags`
-- Git: `https://github.com/mrhiteshdesai/doohCMS.git` (`main`, tag `v1.0.0`)
+- Git: `https://github.com/mrhiteshdesai/doohCMS.git` (`main`, tag `v1-final`)
+- Note: older tag `v1.0.0` points at a January 2026 commit and is not this lock.
 - Locked: 2026-12-26
 
 ## Rules
