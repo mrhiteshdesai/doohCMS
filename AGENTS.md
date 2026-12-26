@@ -6,9 +6,12 @@
 - **Description:** Digital Out-of-Home CMS + web player + **Android native TV player** (Kotlin / ExoPlayer). Canonical working copy: `C:\Projects\Smartags`.
 
 ## Requirements
-- **Status:** IN_PROGRESS (brownfield)
-- **Frozen date:** —
+- **Status:** FROZEN — v1 final
+- **Frozen date:** 2026-12-26
 - **Source:** Codebase + Trae memory + debug/QA docs in repo
+- **Lock file:** `V1-LOCKED.md`
+- **v2 working copy:** `C:\Projects\SmartCMS-V2` (separate repo). Do not implement v2 changes in this folder.
+- **Hotfixes:** critical v1 production hotfixes only, and only when explicitly requested.
 
 ## Important — wrong folder corrected
 - Previously onboarded by mistake: `C:\Projects\Smartags-V2` (from backup `Smartags V2`)
