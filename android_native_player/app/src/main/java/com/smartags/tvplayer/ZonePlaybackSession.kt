@@ -57,6 +57,7 @@ class ZonePlaybackSession(
     private val screenId: String?,
     private val ensureDownloaded: suspend (MediaFileModel) -> Boolean,
     private val localFileFor: (MediaFileModel) -> File,
+    private val vastCreativeCache: VastCreativeCache,
     private val isMediaQuarantined: (MediaFileModel) -> String?,
     private val onPlaybackStateChanged: (zoneId: String, state: String, mediaId: String?) -> Unit,
     private val onPlaybackProgress: (zoneId: String, mediaId: String?) -> Unit,
@@ -207,17 +208,36 @@ class ZonePlaybackSession(
         VastHelper.fireUrls(fill.impressionUrls)
         VastHelper.fireUrls(fill.tracking["start"] ?: emptyList())
 
+        val identity = vastCreativeCache.identityFor(fill)
+        val (cachedFile, downloaded) = vastCreativeCache.ensureCached(context, item.id, fill)
+        NativeOpsLogger.log(
+            context,
+            "INFO",
+            "VAST fill resolved",
+            JSONObject()
+                .put("slotItemId", item.id)
+                .put("identity", identity)
+                .put("pathKey", vastCreativeCache.pathKeyFor(fill).take(200))
+                .put("creativeId", fill.creativeId ?: JSONObject.NULL)
+                .put("adId", fill.adId ?: JSONObject.NULL)
+                .put("cacheHit", cachedFile != null && !downloaded)
+                .put("downloaded", downloaded)
+                .put("hasLocalFile", cachedFile != null)
+                .put("mediaUrl", fill.mediaUrl.take(300))
+        )
+
         val synthetic = MediaFileModel(
-            id = "vast-${fill.adId ?: item.id}",
+            id = "vast-${identity}",
             url = fill.mediaUrl,
             mimeType = fill.mimeType.ifBlank { "video/mp4" },
-            filename = fill.creativeId ?: "vast-creative",
+            filename = fill.creativeId ?: fill.adId ?: "vast-creative",
             duration = fill.durationSec
         )
         val cappedItem = item.copy(duration = slotSec, media = synthetic, type = "AD_SLOT")
         val startedAtMs = System.currentTimeMillis()
         // reportPop=false: synthetic vast-* ids are not MediaFile rows; AdImpression covers ads.
-        val played = playVideo(cappedItem, synthetic, null, reportPop = false)
+        // Prefer local cache when identity unchanged; stream URL only if download failed.
+        val played = playVideo(cappedItem, synthetic, cachedFile, reportPop = false)
         val elapsedSec = ((System.currentTimeMillis() - startedAtMs) / 1000L).toInt().coerceAtLeast(1)
 
         if (played) {

@@ -109,6 +109,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var settingsRecovery: Button
     private lateinit var settingsExit: Button
     private lateinit var offlineManager: OfflineMediaManager
+    private lateinit var vastCreativeCache: VastCreativeCache
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val http = OkHttpClient.Builder()
@@ -216,6 +217,7 @@ class MainActivity : AppCompatActivity() {
             telemetry.updateDownloadSnapshot(snapshot)
             playbackStage.post { onDownloadSnapshot(snapshot) }
         }
+        vastCreativeCache = VastCreativeCache(this, http)
 
         installReceiver = AppUpdateManager.InstallResultReceiver { commandId, success, message ->
             if (success) {
@@ -993,6 +995,7 @@ class MainActivity : AppCompatActivity() {
                 screenId = prefs().getString(prefsLastScreenId, null),
                 ensureDownloaded = { media -> ensureDownloaded(media) },
                 localFileFor = { media -> localFileFor(media) },
+                vastCreativeCache = vastCreativeCache,
                 isMediaQuarantined = { media -> quarantinedMediaReason(media) },
                 onPlaybackStateChanged = { _, state, _ ->
                     telemetry.markPlaybackState(state)
@@ -1339,6 +1342,7 @@ class MainActivity : AppCompatActivity() {
 
     private suspend fun clearLocalMedia() {
         offlineManager.clearAll()
+        vastCreativeCache.clearAll()
         currentPlaylistFingerprint = null
         synchronized(popQueue) {
             popQueue.clear()
@@ -2172,6 +2176,9 @@ class MainActivity : AppCompatActivity() {
                 append(zone.id).append(':').append(zone.x).append(':').append(zone.y).append(':').append(zone.width).append(':').append(zone.height).append(':').append(zone.zIndex)
                 zone.items.sortedBy { it.order }.forEach { item ->
                     append('|').append(item.id).append(':').append(item.order).append(':').append(item.duration)
+                        .append(':').append(item.type)
+                        .append(':').append(item.vastUrl ?: "")
+                        .append(':').append(item.vastTimeoutMs)
                         .append(':').append(item.media?.let(::mediaVersionToken) ?: "")
                         .append(':').append(item.widget?.id ?: "")
                         .append(':').append(item.widget?.type ?: "")

@@ -340,7 +340,7 @@
 
     <LinearLayout
         android:id="@+id/settings_container"
-        android:layout_width="360dp"
+        android:layout_width="420dp"
         android:layout_height="match_parent"
         android:layout_gravity="end"
         android:background="#111111"
@@ -395,19 +395,28 @@
             android:textColor="#FFFFFF"
             android:textColorHint="#80FFFFFF" />
 
-        <Button
-            android:id="@+id/settings_unlock"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Unlock Settings" />
+            android:orientation="horizontal">
 
-        <Button
-            android:id="@+id/settings_change_pin"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Change Technician PIN" />
+            <Button
+                android:id="@+id/settings_unlock"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:text="Unlock Settings" />
+
+            <Button
+                android:id="@+id/settings_change_pin"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:text="Change PIN" />
+        </LinearLayout>
 
         <androidx.appcompat.widget.SwitchCompat
             android:id="@+id/settings_start_on_boot"
@@ -425,50 +434,77 @@
             android:text="Kiosk mode (lock task)"
             android:textColor="#FFFFFF" />
 
-        <Button
-            android:id="@+id/settings_change_api"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="Change API URL" />
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
 
-        <Button
-            android:id="@+id/settings_clear_cache"
+            <Button
+                android:id="@+id/settings_change_api"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:text="Change API" />
+
+            <Button
+                android:id="@+id/settings_clear_cache"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:text="Clear Cache" />
+        </LinearLayout>
+
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Clear Offline Cache" />
+            android:orientation="horizontal">
 
-        <Button
-            android:id="@+id/settings_repair"
+            <Button
+                android:id="@+id/settings_repair"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:text="Re-Pair" />
+
+            <Button
+                android:id="@+id/settings_provisioning"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:text="Device Owner" />
+        </LinearLayout>
+
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Re-Pair Device" />
+            android:orientation="horizontal">
 
-        <Button
-            android:id="@+id/settings_provisioning"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Device Owner Setup" />
+            <Button
+                android:id="@+id/settings_recovery"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:text="Recovery" />
 
-        <Button
-            android:id="@+id/settings_recovery"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Recovery" />
-
-        <Button
-            android:id="@+id/settings_exit"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:backgroundTint="#D32F2F"
-            android:text="Exit App"
-            android:textColor="#FFFFFF"
-            android:visibility="gone" />
+            <Button
+                android:id="@+id/settings_exit"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:backgroundTint="#D32F2F"
+                android:text="Exit App"
+                android:textColor="#FFFFFF"
+                android:visibility="gone" />
+        </LinearLayout>
     </LinearLayout>
 
 </FrameLayout>

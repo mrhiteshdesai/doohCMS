@@ -70,8 +70,14 @@ object VastHelper {
         depth: Int = 0
     ): VastFill? = withContext(Dispatchers.IO) {
         if (depth > 5) return@withContext null
+        val requestUrl = bustUrl(vastUrl)
         val xml = withTimeoutOrNull(timeoutMs) {
-            val req = Request.Builder().url(vastUrl).get().build()
+            val req = Request.Builder()
+                .url(requestUrl)
+                .header("Cache-Control", "no-cache")
+                .header("Pragma", "no-cache")
+                .get()
+                .build()
             http.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@withTimeoutOrNull null
                 resp.body?.string()
@@ -79,6 +85,11 @@ object VastHelper {
         } ?: return@withContext null
 
         parseVast(xml, timeoutMs, depth)
+    }
+
+    private fun bustUrl(rawUrl: String): String {
+        val cb = "smartags_cb=${System.currentTimeMillis()}_${UUID.randomUUID().toString().replace("-", "").take(8)}"
+        return if (rawUrl.contains("?")) "$rawUrl&$cb" else "$rawUrl?$cb"
     }
 
     private suspend fun parseVast(xml: String, timeoutMs: Long, depth: Int): VastFill? {
